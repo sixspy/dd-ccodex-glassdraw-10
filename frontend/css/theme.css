@@ -233,6 +233,12 @@ table.data th {
   color: #186a3b;
 }
 
+.alert.warn {
+  background: #fdebd0;
+  color: #9c640c;
+  border: 1px solid #f5cba7;
+}
+
 .login-wrap {
   max-width: 400px;
   margin: 8vh auto;

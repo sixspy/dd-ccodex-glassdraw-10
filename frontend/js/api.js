@@ -22,7 +22,10 @@
     if (ct.includes("application/json")) body = await resp.json();
     else body = await resp.text();
     if (!resp.ok) {
-      const detail = body && body.detail ? body.detail : body;
+      let detail = body && body.detail ? body.detail : body;
+      if (detail && typeof detail === "object") {
+        detail = detail.reason || detail.message || JSON.stringify(detail);
+      }
       throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
     }
     return body;
@@ -122,6 +125,18 @@
           body: JSON.stringify({ out_tube_count }),
         });
       },
+      wrongShip(lotId, mode) {
+        return request("/api/v1/shipping/lots/" + lotId + "/wrong-ship", {
+          method: "POST",
+          body: JSON.stringify({ mode: mode }),
+        });
+      },
+      confirmHold(lotId) {
+        return request("/api/v1/shipping/lots/" + lotId + "/hold-confirm", {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+      },
       stats() {
         return request("/api/v1/shipping/stats");
       },
@@ -136,6 +151,12 @@
           method: "POST",
           body: JSON.stringify({ slot_code, ttl_seconds: 120 }),
         });
+      },
+    },
+    audit: {
+      chronicle(lotCode) {
+        const q = lotCode ? "?lot_code=" + encodeURIComponent(lotCode) : "";
+        return request("/api/v1/audit/chronicle" + q);
       },
     },
     overview() {

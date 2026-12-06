@@ -33,6 +33,10 @@ class DispositionBody(BaseModel):
     mode: str
 
 
+class HoldConfirmBody(BaseModel):
+    reason: str | None = None
+
+
 class RetailBody(BaseModel):
     retail_tag: str
 
@@ -82,10 +86,42 @@ def stamp(lot_id: int, body: StampBody, authorization: str | None = Header(defau
 
 @router.post("/lots/{lot_id}/wrong-ship")
 def wrong_ship(lot_id: int, body: DispositionBody, authorization: str | None = Header(default=None)) -> dict:
-    _require_session(authorization)
-    result = ship_svc.wrong_ship_disposition(lot_id, body.mode)
+    session = _require_session(authorization)
+    actor_id = session["user_id"]
+    actor_name = session.get("display_name") or session.get("username")
+    if body.mode == "return_truck":
+        result = ship_svc.return_whole_truck(lot_id, actor_id, actor_name)
+    elif body.mode == "shadow_hold":
+        result = ship_svc.open_shadow_hold(lot_id, actor_id, actor_name)
+    else:
+        raise HTTPException(status_code=400, detail="须整车退回或影子扣留择一")
     if not result.get("ok"):
-        raise HTTPException(status_code=400, detail=result.get("reason"))
+        code = result.get("code") or "BAD_DISPOSITION"
+        status_code = 409 if code in ("ALREADY_DISPOSITIONED", "SHADOW_PENDING") else 400
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": code, "reason": result.get("reason") or "错发处置被拒"},
+        )
+    return result
+
+
+@router.post("/lots/{lot_id}/hold-confirm")
+def hold_confirm(
+    lot_id: int,
+    body: HoldConfirmBody = HoldConfirmBody(),
+    authorization: str | None = Header(default=None),
+) -> dict:
+    session = _require_session(authorization)
+    actor_id = session["user_id"]
+    actor_name = session.get("display_name") or session.get("username")
+    result = ship_svc.confirm_shadow_hold(lot_id, actor_id, actor_name)
+    if not result.get("ok"):
+        code = result.get("code") or "HOLD_CONFIRM_FAILED"
+        status_code = 409 if code in ("ALREADY_DISPOSITIONED", "SHADOW_NOT_FOUND") else 400
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": code, "reason": result.get("reason") or "扣留确认失败"},
+        )
     return result
 
 

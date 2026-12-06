@@ -122,9 +122,52 @@ CREATE TABLE IF NOT EXISTS shadow_holds (
     hold_reason TEXT NOT NULL,
     qty_tubes INTEGER NOT NULL,
     active INTEGER NOT NULL DEFAULT 1,
+    stage TEXT NOT NULL DEFAULT 'shadow',
+    confirmed_by INTEGER,
+    confirmed_at TEXT,
     created_at TEXT NOT NULL,
-    FOREIGN KEY (lot_id) REFERENCES ship_lots(id)
+    FOREIGN KEY (lot_id) REFERENCES ship_lots(id),
+    FOREIGN KEY (confirmed_by) REFERENCES users(id)
 );
+
+-- 错发处置分录（甲写法的整车退回冲销 / 乙写法的影子入库与升正分录）。
+-- 同一笔处置的全部分录与 ship_lots 状态、编年留痕在同一个数据库事务内提交。
+CREATE TABLE IF NOT EXISTS disposition_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_no TEXT NOT NULL UNIQUE,
+    lot_id INTEGER NOT NULL,
+    entry_kind TEXT NOT NULL,
+    qty_tubes INTEGER NOT NULL,
+    direction TEXT NOT NULL DEFAULT 'reversal',
+    actor_id INTEGER,
+    detail_json TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (lot_id) REFERENCES ship_lots(id),
+    FOREIGN KEY (actor_id) REFERENCES users(id)
+);
+
+-- 编年审计服务：处置留痕（含胜出 committed 终态事件与争用败方 denied 事件）。
+-- append_event 使用处置事务传入的连接，因此留痕与处置同生共死。
+CREATE TABLE IF NOT EXISTS audit_chronicle (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seq INTEGER NOT NULL UNIQUE,
+    event_code TEXT NOT NULL,
+    lot_id INTEGER,
+    lot_code TEXT,
+    actor_id INTEGER,
+    actor_name TEXT,
+    mode TEXT,
+    qty_tubes INTEGER NOT NULL DEFAULT 0,
+    before_status TEXT,
+    after_status TEXT,
+    outcome TEXT NOT NULL,
+    terminal INTEGER NOT NULL DEFAULT 1,
+    detail_json TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_disposition_entries_lot ON disposition_entries(lot_id);
+CREATE INDEX IF NOT EXISTS idx_audit_chronicle_lot ON audit_chronicle(lot_id, id);
 """
 
 TABLE_NAMES = [
@@ -138,4 +181,6 @@ TABLE_NAMES = [
     "maint_plates",
     "mutex_events",
     "shadow_holds",
+    "disposition_entries",
+    "audit_chronicle",
 ]

@@ -52,6 +52,17 @@
       "lock_token": null,
       "lock_owner": null,
       "lock_expires_at": null
+    },
+    {
+      "id": 3,
+      "slot_code": "K-G10",
+      "zone": "发运接驳位",
+      "capacity_tubes": 80,
+      "occupied_count": 40,
+      "cooling_lane": 0,
+      "lock_token": null,
+      "lock_owner": null,
+      "lock_expires_at": null
     }
   ],
   "furnace_runs": [
@@ -175,6 +186,22 @@
       "wrong_ship_flag": 0,
       "disposition": null,
       "updated_at": "2026-04-02T23:00:00Z"
+    },
+    {
+      "id": 3,
+      "lot_code": "glassdraw-10",
+      "run_id": 1,
+      "slot_id": 3,
+      "in_tube_count": 40,
+      "out_tube_count": 40,
+      "stress_checked": 1,
+      "stamp_applied": 1,
+      "trial_batch": 0,
+      "retail_tag": "hold",
+      "ship_status": "shipped",
+      "wrong_ship_flag": 1,
+      "disposition": null,
+      "updated_at": "2026-04-04T08:10:00Z"
     }
   ],
   "stress_stamps": [

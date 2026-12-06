@@ -41,6 +41,11 @@
                 group("出窑", [
                   ["在窑批", d.shipping.in_kiln_lots],
                   ["已盖章", d.shipping.stamped_lots],
+                  ["在途车数", d.shipping.in_transit_trucks ?? 0],
+                  ["整车退回", d.shipping.returned_trucks ?? 0],
+                  ["正式扣留", d.shipping.held_trucks ?? 0],
+                  ["影子待确认", d.shipping.shadow_pending_trucks ?? 0],
+                  ["错发未处置", d.shipping.wrong_ship_open ?? 0],
                   ["窑位数", (d.shipping.slots || []).length],
                 ]),
               ]),
